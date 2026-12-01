@@ -12,6 +12,7 @@ import numpy as np
 from marathi_tiny_lm.tok import (
     DATA_DIR,
     NAMES,
+    TOKENIZER_NAMES,
     Tok,
     check_placeholder_collisions,
     iter_documents,
@@ -56,7 +57,7 @@ def encode_split(tok: Tok, source: Path, output: Path) -> dict[str, int]:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data-dir", type=Path, default=DATA_DIR)
-    parser.add_argument("--name", choices=NAMES)
+    parser.add_argument("--name", choices=TOKENIZER_NAMES)
     args = parser.parse_args()
 
     for name in (args.name,) if args.name else NAMES:

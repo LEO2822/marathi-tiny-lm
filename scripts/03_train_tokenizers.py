@@ -1,4 +1,4 @@
-"""Train both BPE tokenizers from the same deterministic train sample."""
+"""Train BPE tokenizers from the same deterministic train sample."""
 
 import argparse
 import json
@@ -6,7 +6,7 @@ from collections import Counter
 from collections.abc import Iterator
 from pathlib import Path
 
-from marathi_tiny_lm.akshara import aksharas
+from marathi_tiny_lm.akshara import DEVANAGARI_AKSHARA_BASE, aksharas
 from marathi_tiny_lm.tok import (
     BYTE_TOKENS,
     DATA_DIR,
@@ -15,12 +15,14 @@ from marathi_tiny_lm.tok import (
     NAMES,
     PLACEHOLDER_ESCAPE,
     SPLIT_PATTERN,
+    TOKENIZER_NAMES,
     check_placeholder_collisions,
     iter_documents,
     train_tokenizer,
 )
 
 VOCAB_SIZE = 16_384
+INVENTORY_FILTER = "First codepoint is Devanagari with Indic_Syllabic_Category Consonant or Vowel_Independent"
 
 
 def sample_documents(path: Path, max_chars: int) -> Iterator[str]:
@@ -60,7 +62,9 @@ def sample_documents(path: Path, max_chars: int) -> Iterator[str]:
         offset = end
 
 
-def build_inventory(documents: list[str]) -> tuple[dict[str, str], dict]:
+def build_inventory(
+    documents: list[str], *, cap: int = INVENTORY_CAP, devanagari_only: bool = False
+) -> tuple[dict[str, str], dict]:
     counts = Counter()
     total = 0
     for doc in documents:
@@ -68,9 +72,14 @@ def build_inventory(documents: list[str]) -> tuple[dict[str, str], dict]:
         total += len(clusters)
         counts.update(cluster for cluster in clusters if len(cluster) > 1)
 
-    ranked = sorted(counts.items(), key=lambda item: (-item[1], item[0]))[
-        :INVENTORY_CAP
-    ]
+    ranked = sorted(
+        (
+            item
+            for item in counts.items()
+            if not devanagari_only or DEVANAGARI_AKSHARA_BASE.match(item[0])
+        ),
+        key=lambda item: (-item[1], item[0]),
+    )[:cap]
     inventory = {
         cluster: chr(PLACEHOLDER_ESCAPE + index)
         for index, (cluster, _) in enumerate(ranked, start=1)
@@ -79,7 +88,7 @@ def build_inventory(documents: list[str]) -> tuple[dict[str, str], dict]:
     multi = counts.total()
     return inventory, {
         "inventory_size": len(inventory),
-        "inventory_cap": INVENTORY_CAP,
+        "inventory_cap": cap,
         "inventory_min_frequency": ranked[-1][1] if ranked else None,
         "inventory_tiebreak": "Unicode codepoint order",
         "inventory_coverage": covered / multi if multi else 0.0,
@@ -91,9 +100,16 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--sample-chars", type=int, default=300_000_000)
     parser.add_argument("--data-dir", type=Path, default=DATA_DIR)
+    parser.add_argument("--name", choices=TOKENIZER_NAMES)
+    parser.add_argument("--cap", type=int, help="Inventory cap for akshara_v2")
     args = parser.parse_args()
     if args.sample_chars < 1:
         parser.error("--sample-chars must be positive")
+    if args.name == "akshara_v2":
+        if args.cap is None or not 1 <= args.cap <= INVENTORY_CAP:
+            parser.error(f"akshara_v2 requires --cap between 1 and {INVENTORY_CAP}")
+    elif args.cap is not None:
+        parser.error("--cap requires --name akshara_v2")
 
     documents = list(
         sample_documents(args.data_dir / "clean" / "train.txt", args.sample_chars)
@@ -105,10 +121,17 @@ def main() -> None:
         f"Train sample: {sample_chars:,} characters in {len(documents):,} documents or fragments",
         flush=True,
     )
-    inventory, coverage = build_inventory(documents)
     results = []
-    for name in NAMES:
-        mapping = inventory if name == "akshara" else {}
+    for name in (args.name,) if args.name else NAMES:
+        mapping, coverage = {}, {}
+        if name != "bpe":
+            mapping, coverage = build_inventory(
+                documents,
+                cap=args.cap or INVENTORY_CAP,
+                devanagari_only=name == "akshara_v2",
+            )
+        if name == "akshara_v2":
+            coverage["inventory_filter"] = INVENTORY_FILTER
         tokenizer = train_tokenizer(documents, mapping, VOCAB_SIZE)
         vocab_size = tokenizer.get_vocab_size()
         if vocab_size != VOCAB_SIZE:
@@ -136,8 +159,7 @@ def main() -> None:
                 "sample_method": "centered character windows across the train split",
             },
         }
-        if name == "akshara":
-            meta.update(coverage)
+        meta.update(coverage)
         results.append((name, tokenizer, meta))
         print(
             f"{name}: {vocab_size:,} tokens, {len(mapping):,} inventory entries",

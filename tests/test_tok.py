@@ -1,4 +1,6 @@
 import json
+from pathlib import Path
+from runpy import run_path
 from unicodedata import normalize
 
 import pytest
@@ -17,7 +19,11 @@ def tokenizers(tmp_path_factory):
     }
     documents = ["अभ्यास " * 200, "क्ष ज्ञ श्र र्‍ क़ त्‌", "क ष ज ञ श र त ् ़", "example <eos>"]
     result = {}
-    for name, mapping in (("bpe", {}), ("akshara", inventory)):
+    for name, mapping in (
+        ("bpe", {}),
+        ("akshara", inventory),
+        ("akshara_v2", inventory),
+    ):
         tokenizer = train_tokenizer(documents, mapping, 299)
         directory = data_dir / "tokenizers" / name
         directory.mkdir(parents=True)
@@ -31,7 +37,7 @@ def tokenizers(tmp_path_factory):
     return result, inventory
 
 
-@pytest.mark.parametrize("name", ["bpe", "akshara"])
+@pytest.mark.parametrize("name", ["bpe", "akshara", "akshara_v2"])
 def test_losslessness(name, tokenizers):
     tokens, _ = tokenizers
     tok = tokens[name]
@@ -68,3 +74,20 @@ def test_inventory_aksharas_stay_atomic(tokenizers):
     text = text.removesuffix(" 🧑🏽‍💻")
     _, spans = tokens["bpe"].encode_with_spans(text)
     assert broken_akshara_rate(text, spans)["broken"] > 0
+
+
+def test_filtered_inventory_keeps_only_devanagari_bases():
+    script = Path(__file__).resolve().parents[1] / "scripts" / "03_train_tokenizers.py"
+    build_inventory = run_path(str(script))["build_inventory"]
+    documents = [" ि"] * 3 + ["का", "का", "आः", "१ः", "x\u0301", "কি", "क"]
+
+    legacy, _ = build_inventory(documents)
+    assert next(iter(legacy), None) == " ि"
+
+    filtered, coverage = build_inventory(documents, cap=10, devanagari_only=True)
+    assert list(filtered) == ["का", "आः"]
+    assert coverage["inventory_coverage"] == pytest.approx(3 / 9)
+
+    capped, coverage = build_inventory(documents, cap=1, devanagari_only=True)
+    assert list(capped) == ["का"]
+    assert coverage["inventory_cap"] == 1

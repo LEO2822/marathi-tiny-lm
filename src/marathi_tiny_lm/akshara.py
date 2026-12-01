@@ -7,6 +7,7 @@ import regex
 GRAPHEMES = regex.compile(r"\X")
 _CONSONANT = r"[\p{Devanagari}&&\p{Indic_Syllabic_Category=Consonant}]"
 _VOWEL = r"[\p{Devanagari}&&\p{Indic_Syllabic_Category=Vowel_Independent}]"
+DEVANAGARI_AKSHARA_BASE = regex.compile(rf"{_CONSONANT}|{_VOWEL}", regex.V1)
 _MATRA = r"[\p{Devanagari}&&\p{Indic_Syllabic_Category=Vowel_Dependent}]"
 _MARK = rf"(?:{_MATRA}|[\u0900-\u0903\u093c\u094d])"
 _MALFORMED = regex.compile(

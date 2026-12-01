@@ -13,6 +13,7 @@ from .akshara import GRAPHEMES
 
 DATA_DIR = Path(__file__).resolve().parents[2] / "data"
 NAMES = ("bpe", "akshara")
+TOKENIZER_NAMES = (*NAMES, "akshara_v2")
 EOS = "<eos>"
 BYTE_TOKENS = [f"<0x{byte:02X}>" for byte in range(256)]
 INVENTORY_CAP = 3000
@@ -92,8 +93,10 @@ class Tok:
 
     @classmethod
     def load(cls, name: str, *, data_dir: Path = DATA_DIR) -> "Tok":
-        if name not in NAMES:
-            raise ValueError(f"Unknown tokenizer {name!r}. Choose from {NAMES}.")
+        if name not in TOKENIZER_NAMES:
+            raise ValueError(
+                f"Unknown tokenizer {name!r}. Choose from {TOKENIZER_NAMES}."
+            )
         directory = data_dir / "tokenizers" / name
         metadata = json.loads((directory / "meta.json").read_text(encoding="utf-8"))
         tokenizer = Tokenizer.from_file(str(directory / "tokenizer.json"))
