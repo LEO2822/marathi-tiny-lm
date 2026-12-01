@@ -1,0 +1,29 @@
+[project]
+name = "marathi-tiny-lm"
+version = "0.1.0"
+description = "Add your description here"
+authors = [
+    { name = "Mangesh Kashid", email = "mtkashid7@gmail.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "huggingface-hub==2.4.0",
+    "mlx==0.32.4",
+    "numpy==2.5.5",
+    "pyarrow==26.0.1",
+    "regex==2026.11.23",
+    "tokenizers==0.23.3",
+]
+
+[project.scripts]
+marathi-tiny-lm = "marathi_tiny_lm:main"
+
+[build-system]
+requires = ["uv_build>=0.13.10,<0.14.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest==9.2.0",
+    "ruff==0.17.6",
+]
