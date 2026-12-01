@@ -31,7 +31,7 @@ VOLATILE = {"resume", "max_minutes"}
 
 def parse_args() -> argparse.Namespace:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--tok", required=True, choices=["bpe", "akshara"])
+    ap.add_argument("--tok", required=True, choices=["bpe", "akshara", "akshara_v2"])
     ap.add_argument("--tokens", type=float, required=True, help="total training tokens")
     ap.add_argument("--d-model", type=int, default=512)
     ap.add_argument("--n-layer", type=int, default=8)
