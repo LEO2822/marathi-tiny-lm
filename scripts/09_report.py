@@ -1,30 +1,42 @@
 """Collect results into results/summary.md and plot training curves to results/curves.png.
 
 uv run scripts/09_report.py
+uv run scripts/09_report.py --tok bpe akshara akshara_v2
+
+Bucket (10_buckets.py) and scaled malformed (07_sample.py --scaled) tables are appended when their
+.md files exist in the results folder.
 """
 
+import argparse
 import json
 from pathlib import Path
 
 import matplotlib.pyplot as plt
 
 ROOT = Path(__file__).resolve().parents[1]
-RES = ROOT / "results"
-NAMES = ("bpe", "akshara")
-LABEL = {"bpe": "A: standard BPE", "akshara": "B: akshara BPE"}
+LABEL = {
+    "bpe": "A: standard BPE",
+    "akshara": "B: akshara BPE",
+    "akshara_v2": "C: akshara BPE v2",
+}
+EXTRA = ("buckets_test_clean.md", "buckets.md", "malformed_scaled.md")
 
 
 def load(path: Path) -> dict:
     return json.loads(path.read_text())
 
 
-def plot(logs: dict[str, list[dict]]) -> None:
+def plot(logs: dict[str, list[dict]], res: Path) -> None:
     plt.switch_backend("Agg")  # file output only, no GUI
     fig, axes = plt.subplots(1, 2, figsize=(11, 4), sharey=True)
     for name, rows in logs.items():
         bpc = [r["val_bpc_est"] for r in rows]
-        axes[0].plot([r["tokens_seen"] / 1e6 for r in rows], bpc, label=LABEL[name])
-        axes[1].plot([r["chars_seen"] / 1e6 for r in rows], bpc, label=LABEL[name])
+        axes[0].plot(
+            [r["tokens_seen"] / 1e6 for r in rows], bpc, label=LABEL.get(name, name)
+        )
+        axes[1].plot(
+            [r["chars_seen"] / 1e6 for r in rows], bpc, label=LABEL.get(name, name)
+        )
     axes[0].set_xlabel("training tokens (M)")
     axes[1].set_xlabel("training characters seen (M, estimated)")
     axes[0].set_ylabel("validation bits per character")
@@ -33,22 +45,29 @@ def plot(logs: dict[str, list[dict]]) -> None:
         ax.grid(alpha=0.3)
         ax.legend()
     fig.tight_layout()
-    fig.savefig(RES / "curves.png", dpi=150)
+    fig.savefig(res / "curves.png", dpi=150)
 
 
 def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--tok", nargs="+", default=["bpe", "akshara"])
+    ap.add_argument("--runs-root", type=Path, default=ROOT / "runs")
+    ap.add_argument("--data-dir", type=Path, default=ROOT / "data")
+    ap.add_argument("--results-dir", type=Path, default=ROOT / "results")
+    args = ap.parse_args()
+    NAMES, RES = args.tok, args.results_dir
     logs = {
         n: [
             json.loads(ln)
-            for ln in (ROOT / "runs" / n / "log.jsonl").read_text().splitlines()
+            for ln in (args.runs_root / n / "log.jsonl").read_text().splitlines()
         ]
         for n in NAMES
     }
-    plot(logs)
+    plot(logs, RES)
     ev = {n: load(RES / f"eval_{n}.json") for n in NAMES}
     evc = {n: load(RES / f"eval_{n}_test_clean.json") for n in NAMES}
     samples = load(RES / "samples.json")
-    toks = {n: load(ROOT / "data" / "tokens" / n / "meta.json") for n in NAMES}
+    toks = {n: load(args.data_dir / "tokens" / n / "meta.json") for n in NAMES}
     for n in NAMES:
         assert ev[n]["final"] and evc[n]["final"], f"{n} checkpoint is not final"
 
@@ -76,8 +95,13 @@ def main() -> None:
             lambda n: f"{(logs[n][-1]['time'] - logs[n][0]['time']) / 3600:.2f}",
         ),
     ]
-    md = ["| metric | A: standard BPE | B: akshara BPE |", "|---|---|---|"]
-    md += [f"| {label} | {f('bpe')} | {f('akshara')} |" for label, f in rows]
+    md = [
+        "| metric | " + " | ".join(LABEL.get(n, n) for n in NAMES) + " |",
+        "|---|" + "---|" * len(NAMES),
+    ]
+    md += [
+        f"| {label} | " + " | ".join(f(n) for n in NAMES) + " |" for label, f in rows
+    ]
     human = samples["human"]["malformed"]["rate"]
     full = samples["human_full_test"]["malformed"]["rate"]
     md += [
@@ -87,6 +111,10 @@ def main() -> None:
             f"{full:.4%} on the full test set."
         ),
     ]
+    for name in EXTRA:  # demote their headings one level under the summary
+        if (RES / name).exists():
+            text = (RES / name).read_text().strip().splitlines()
+            md += ["", *("#" + ln if ln.startswith("#") else ln for ln in text)]
     (RES / "summary.md").write_text("\n".join(md) + "\n")
     print("\n".join(md))
 

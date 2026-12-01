@@ -5,3 +5,4 @@ __pycache__/
 data/
 runs/**/*.safetensors
 runs/**/*.npz
+results/token_bits_*.npz

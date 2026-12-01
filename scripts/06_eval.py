@@ -5,6 +5,8 @@
 2. BPC: sliding windows (ctx, stride ctx/2) over [EOS] + stream, so the first token has an EOS as
    context and every stream token (EOS included) is scored exactly once. Bits / document codepoints.
 3. Tokens per char and the tokenizer broken-akshara rate on the test text.
+4. Per-token bits, aligned with the stream (doc ids + EOS per doc), go to
+   results/token_bits_<tok>[_<test>].npz (arrays `bits` float32 and `ids` uint16) for 10_buckets.py.
 
   uv run scripts/06_eval.py                 # both tokenizers
   uv run scripts/06_eval.py --tok bpe
@@ -23,7 +25,7 @@ from mlx import nn
 
 from marathi_tiny_lm.akshara import broken_akshara_rate
 from marathi_tiny_lm.model import load_trained
-from marathi_tiny_lm.tok import NAMES, Tok, iter_documents
+from marathi_tiny_lm.tok import Tok, iter_documents
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -48,9 +50,13 @@ def check_windows() -> None:
         assert hits[0] == 0 and (hits[1:] == 1).all(), n
 
 
-def test_bits(model: nn.Module, s: np.ndarray, ctx: int, batch: int = 32) -> float:
+def test_bits(
+    model: nn.Module, s: np.ndarray, ctx: int, batch: int = 32
+) -> tuple[float, np.ndarray]:
+    """Return (total bits, bits per target of s[1:])."""
     plan = list(windows(len(s) - 1, ctx, ctx // 2))
     total = 0.0
+    per_token = np.full(len(s) - 1, np.nan, np.float32)
     for i in range(0, len(plan), batch):
         chunk = plan[i : i + batch]
         groups = (
@@ -66,10 +72,16 @@ def test_bits(model: nn.Module, s: np.ndarray, ctx: int, batch: int = 32) -> flo
             total += sum(
                 row[len(row) - k :].sum() for row, (_, _, k) in zip(nll, g, strict=True)
             )
-    return total / math.log(2)
+            for row, (_, e, k) in zip(nll, g, strict=True):
+                assert np.isnan(per_token[e - k : e]).all()  # each target scored once
+                per_token[e - k : e] = row[len(row) - k :] / math.log(2)
+    assert not np.isnan(per_token).any()
+    return total / math.log(2), per_token
 
 
-def evaluate(name: str, runs_root: Path, data_dir: Path, test: str) -> dict:
+def evaluate(
+    name: str, runs_root: Path, data_dir: Path, test: str
+) -> tuple[dict, np.ndarray, np.ndarray]:
     model, run_cfg, step = load_trained(runs_root / name)
     vocab, ctx = run_cfg["model"]["vocab_size"], run_cfg["model"]["ctx_len"]
     tok = Tok.load(name, data_dir=data_dir)
@@ -98,9 +110,9 @@ def evaluate(name: str, runs_root: Path, data_dir: Path, test: str) -> dict:
     )
 
     s = np.concatenate([[tok.eos_id], stream]).astype(np.int32)
-    bits = test_bits(model, s, ctx)
+    bits, per_token = test_bits(model, s, ctx)
     chars = sum(len(d) for d in docs)
-    return {
+    res = {
         "tokenizer": name,
         "test_set": test,
         "checkpoint_step": step,
@@ -121,11 +133,12 @@ def evaluate(name: str, runs_root: Path, data_dir: Path, test: str) -> dict:
             "rate": broken / multi if multi else 0.0,
         },
     }
+    return res, per_token, stream
 
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--tok", choices=NAMES, nargs="+", default=list(NAMES))
+    ap.add_argument("--tok", nargs="+", default=["bpe", "akshara"])
     ap.add_argument("--runs-root", type=Path, default=ROOT / "runs")
     ap.add_argument("--data-dir", type=Path, default=ROOT / "data")
     ap.add_argument("--results-dir", type=Path, default=ROOT / "results")
@@ -137,7 +150,13 @@ def main() -> None:
     args.results_dir.mkdir(parents=True, exist_ok=True)
     suffix = "" if args.test == "test" else f"_{args.test}"
     for name in args.tok:
-        res = evaluate(name, args.runs_root, args.data_dir, args.test)
+        res, per_token, stream = evaluate(
+            name, args.runs_root, args.data_dir, args.test
+        )
+        res["token_bits_file"] = f"token_bits_{name}{suffix}.npz"
+        np.savez_compressed(
+            args.results_dir / res["token_bits_file"], bits=per_token, ids=stream
+        )
         if not res["final"]:
             print(
                 f"warning: {name} checkpoint is at step {res['checkpoint_step']}/{res['train_steps']}"
