@@ -10,4 +10,5 @@ uv run scripts/06_eval.py
 uv run scripts/08_decontam.py
 uv run scripts/06_eval.py --test test_clean
 uv run scripts/07_sample.py
+uv run scripts/09_report.py
 echo ALL_DONE
