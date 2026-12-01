@@ -8,6 +8,7 @@
 
   uv run scripts/06_eval.py                 # both tokenizers
   uv run scripts/06_eval.py --tok bpe
+  uv run scripts/06_eval.py --test test_clean   # after 08_decontam.py
 """
 
 import argparse
@@ -68,13 +69,13 @@ def test_bits(model: nn.Module, s: np.ndarray, ctx: int, batch: int = 32) -> flo
     return total / math.log(2)
 
 
-def evaluate(name: str, runs_root: Path, data_dir: Path) -> dict:
+def evaluate(name: str, runs_root: Path, data_dir: Path, test: str) -> dict:
     model, run_cfg, step = load_trained(runs_root / name)
     vocab, ctx = run_cfg["model"]["vocab_size"], run_cfg["model"]["ctx_len"]
     tok = Tok.load(name, data_dir=data_dir)
     assert tok.vocab_size <= vocab, (tok.vocab_size, vocab)
 
-    docs = list(iter_documents(data_dir / "clean" / "test.txt"))
+    docs = list(iter_documents(data_dir / "clean" / f"{test}.txt"))
     stream, broken, multi = [], 0, 0
     for doc in docs:
         assert doc == normalize("NFC", doc)
@@ -88,7 +89,7 @@ def evaluate(name: str, runs_root: Path, data_dir: Path) -> dict:
         stream += ids + [tok.eos_id]
     stream = np.array(stream, dtype=np.uint16)
     test_bin = data_dir / "tokens" / name / "test.bin"
-    if test_bin.exists():
+    if test == "test" and test_bin.exists():
         on_disk = np.fromfile(test_bin, dtype=np.uint16)
         assert np.array_equal(on_disk, stream), f"{name}: stream != {test_bin}"
     print(
@@ -101,6 +102,7 @@ def evaluate(name: str, runs_root: Path, data_dir: Path) -> dict:
     chars = sum(len(d) for d in docs)
     return {
         "tokenizer": name,
+        "test_set": test,
         "checkpoint_step": step,
         "train_steps": run_cfg["steps"],
         "final": step == run_cfg["steps"],
@@ -127,16 +129,22 @@ def main() -> None:
     ap.add_argument("--runs-root", type=Path, default=ROOT / "runs")
     ap.add_argument("--data-dir", type=Path, default=ROOT / "data")
     ap.add_argument("--results-dir", type=Path, default=ROOT / "results")
+    ap.add_argument(
+        "--test", default="test", help="data/clean/<test>.txt, e.g. test_clean"
+    )
     args = ap.parse_args()
     check_windows()
     args.results_dir.mkdir(parents=True, exist_ok=True)
+    suffix = "" if args.test == "test" else f"_{args.test}"
     for name in args.tok:
-        res = evaluate(name, args.runs_root, args.data_dir)
+        res = evaluate(name, args.runs_root, args.data_dir, args.test)
         if not res["final"]:
             print(
                 f"warning: {name} checkpoint is at step {res['checkpoint_step']}/{res['train_steps']}"
             )
-        (args.results_dir / f"eval_{name}.json").write_text(json.dumps(res, indent=1))
+        (args.results_dir / f"eval_{name}{suffix}.json").write_text(
+            json.dumps(res, indent=1)
+        )
         print(json.dumps(res, indent=1))
 
 

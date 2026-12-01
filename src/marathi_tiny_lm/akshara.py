@@ -14,7 +14,11 @@ _MALFORMED = regex.compile(
     rf"|(?<!{_CONSONANT})\u093c"
     rf"|(?<!{_CONSONANT}\u093c?)\u094d"
     rf"|\u094d[\u200c\u200d]*{_MATRA}"
-    rf"|{_MATRA}{{2}}",
+    rf"|{_MATRA}{{2}}"
+    rf"|(?![अआ][\u0945\u0949]){_VOWEL}{_MATRA}"  # इु is invalid; Marathi अॅ / अॉ are valid
+    rf"|[\u0900-\u0903][\u0900-\u0903\u094d]|[\u0900-\u0903]{_MATRA}"  # कंं, कंा
+    r"|^[\u200c\u200d]+$"  # a joiner with nothing to join
+    r"|\ufffd",  # a decoded invalid byte sequence
     regex.V1,
 )
 
@@ -40,15 +44,21 @@ def broken_akshara_rate(text: str, spans: list[tuple[int, int]]) -> dict:
     return {"broken": broken, "total": total, "rate": broken / total if total else 0.0}
 
 
-def malformed_akshara_rate(text: str) -> dict:
+def malformed_akshara_rate(text: str, start: int = 0) -> dict:
     """Count clusters that violate the Devanagari mark rules below.
 
     Matras, virama, nukta and nasal or breath marks need a Devanagari base.
     Nukta must follow a consonant. Virama must follow a consonant or its nukta.
-    A matra cannot follow virama (with or without joiners) or another matra.
+    A matra cannot follow virama (with or without joiners), another matra, an
+    independent vowel or a nasal/breath mark; nasal/breath marks do not repeat.
+    Lone joiners and U+FFFD count as malformed.
     The denominator includes every grapheme, including non-Devanagari text.
+    Only clusters ending after `start` (an NFC offset) count, so a prompt can
+    give context to a continuation without being scored.
     """
-    clusters = aksharas(text)
+    clusters = [
+        m[0] for m in GRAPHEMES.finditer(normalize("NFC", text)) if m.end() > start
+    ]
     total = len(clusters)
     malformed = sum(bool(_MALFORMED.search(cluster)) for cluster in clusters)
     return {

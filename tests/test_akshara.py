@@ -26,7 +26,9 @@ def test_broken_akshara_rate_counts_graphemes_once():
 
 
 @pytest.mark.parametrize(
-    "text", ["ि", "्", "़", "ं", "ँ", "ः", "xि", "क्ि", "क्‍ि", "काि", "अ्", "अ़"]
+    "text",
+    ["ि", "्", "़", "ं", "ँ", "ः", "xि", "क्ि", "क्‍ि", "काि", "अ्", "अ़"]
+    + ["इु", "कंं", "कंा", "\u200d", "\ufffd"],
 )
 def test_malformed_marks(text):
     assert malformed_akshara_rate(text) == {"malformed": 1, "total": 1, "rate": 1.0}
@@ -39,3 +41,18 @@ def test_malformed_rate_counts_all_graphemes():
         "rate": 1 / 8,
     }
     assert malformed_akshara_rate("") == {"malformed": 0, "total": 0, "rate": 0.0}
+
+
+@pytest.mark.parametrize("text", ["अॅ", "अॉ", "कँ", "र्‍य", "त्‌", "ऽ", "क़", "ज्ञा"])
+def test_valid_marathi_is_not_malformed(text):
+    assert malformed_akshara_rate(text)["malformed"] == 0
+
+
+def test_malformed_start_skips_prompt():
+    assert malformed_akshara_rate("ि कि", start=2) == {
+        "malformed": 0,
+        "total": 1,
+        "rate": 0.0,
+    }
+    # a continuation mark attaches to the prompt's last akshara and still counts
+    assert malformed_akshara_rate("काि", start=2)["malformed"] == 1

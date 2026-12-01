@@ -52,10 +52,13 @@ def sample(
             return text[len(prompt) : len(prompt) + n_chars]
 
 
-def malformed_total(texts) -> dict:
-    """Score each text on its own (prompt + continuation for samples), so a continuation that
-    starts with a mark attaches to the prompt's last akshara and samples are never glued."""
-    rs = [malformed_akshara_rate(t) for t in texts]
+def malformed_total(texts, starts=None) -> dict:
+    """Score each text on its own, so samples are never glued. For samples the text is prompt +
+    continuation and `starts` holds the prompt lengths: only clusters reaching into generated text
+    count, and a continuation that starts with a mark still attaches to the prompt's last akshara."""
+    texts = list(texts)
+    starts = starts or [0] * len(texts)
+    rs = [malformed_akshara_rate(t, s) for t, s in zip(texts, starts, strict=True)]
     bad, total = sum(r["malformed"] for r in rs), sum(r["total"] for r in rs)
     return {"malformed": bad, "total": total, "rate": bad / total if total else 0.0}
 
@@ -99,7 +102,8 @@ def main() -> None:
             "step": step,
             "samples": texts,
             "malformed": malformed_total(
-                p + t for p, t in zip(sample_prompts, texts, strict=True)
+                [p + t for p, t in zip(sample_prompts, texts, strict=True)],
+                [len(p) for p in sample_prompts],
             ),
         }
         print(name, out[name]["malformed"], flush=True)

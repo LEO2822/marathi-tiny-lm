@@ -7,5 +7,7 @@ for tok in bpe akshara; do
   uv run scripts/05_train.py --tok "$tok" --tokens "$TOKENS" --resume
 done
 uv run scripts/06_eval.py
+uv run scripts/08_decontam.py
+uv run scripts/06_eval.py --test test_clean
 uv run scripts/07_sample.py
 echo ALL_DONE
