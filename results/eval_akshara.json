@@ -1,0 +1,22 @@
+{
+ "tokenizer": "akshara",
+ "test_set": "test",
+ "checkpoint_step": 18310,
+ "train_steps": 18310,
+ "final": true,
+ "ctx_len": 512,
+ "stride": 256,
+ "test_docs": 3679,
+ "test_chars": 7671862,
+ "test_tokens": 1805695,
+ "tokens_per_char": 0.23536593854269017,
+ "bits": 9477998.451313188,
+ "bpc": 1.2354234801555593,
+ "nats_per_token": 3.6382932355017124,
+ "broken_akshara": {
+  "broken": 1702,
+  "total": 2049734,
+  "rate": 0.0008303516456281644
+ },
+ "token_bits_file": "token_bits_akshara.npz"
+}

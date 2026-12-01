@@ -1,0 +1,22 @@
+{
+ "tokenizer": "bpe",
+ "test_set": "test_clean",
+ "checkpoint_step": 18310,
+ "train_steps": 18310,
+ "final": true,
+ "ctx_len": 512,
+ "stride": 256,
+ "test_docs": 3149,
+ "test_chars": 6670205,
+ "test_tokens": 1528916,
+ "tokens_per_char": 0.22921574374400785,
+ "bits": 8346719.695882328,
+ "bpc": 1.2513438036585574,
+ "nats_per_token": 3.784056955467141,
+ "broken_akshara": {
+  "broken": 120803,
+  "total": 1784012,
+  "rate": 0.06771423062176712
+ },
+ "token_bits_file": "token_bits_bpe_test_clean.npz"
+}
