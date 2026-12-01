@@ -7,14 +7,19 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 os.environ.setdefault("HF_HOME", str(ROOT / "data" / "hf_cache"))
 
-from huggingface_hub import HfApi, hf_hub_download  # noqa: E402  (HF_HOME must be set first)
+from huggingface_hub import HfApi, hf_hub_download  # after HF_HOME is set
 
 RAW = ROOT / "data" / "raw"
 
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--sangraha-files", type=int, default=1, help="how many verified/mar parquet files")
+    ap.add_argument(
+        "--sangraha-files",
+        type=int,
+        default=1,
+        help="how many verified/mar parquet files",
+    )
     args = ap.parse_args()
     api = HfApi()
 
@@ -32,7 +37,9 @@ def main() -> None:
     jobs = [("wikimedia/wikipedia", f) for f in wiki]
     jobs += [("ai4bharat/sangraha", f) for f in sang[: args.sangraha_files]]
     for repo, f in jobs:
-        p = hf_hub_download(repo, f, repo_type="dataset", local_dir=RAW / repo.split("/")[1])
+        p = hf_hub_download(
+            repo, f, repo_type="dataset", local_dir=RAW / repo.split("/")[1]
+        )
         print(p, os.path.getsize(p) // 2**20, "MB")
 
 
