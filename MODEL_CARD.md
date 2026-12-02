@@ -2,14 +2,12 @@
 language:
 - mr
 license: cc-by-sa-4.0
-library_name: mlx
 pipeline_tag: text-generation
 tags:
 - marathi
 - devanagari
 - tokenizer
 - gpt
-- mlx
 datasets:
 - ai4bharat/sangraha
 - wikimedia/wikipedia
