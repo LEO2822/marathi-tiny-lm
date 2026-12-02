@@ -6,6 +6,7 @@ The human floor uses the same number of chunks of the same length, each from a t
 
   uv run scripts/07_sample.py
   uv run scripts/07_sample.py --scaled 1000     # scaled check only, see scaled() below
+  uv run scripts/07_sample.py --prompt "महाराष्ट्रातील शेतकरी" --n-chars 300 --tok akshara_v2
 """
 
 import argparse
@@ -339,9 +340,23 @@ def main() -> None:
     ap.add_argument("--batch", type=int, default=128)
     ap.add_argument("--pilot", type=int, default=16, help="prompts in the timing pilot")
     ap.add_argument("--test", default="test_clean")
+    ap.add_argument(
+        "--prompt", help="print continuations of this text; writes no files"
+    )
     args = ap.parse_args()
     if args.scaled:
         return scaled(args)
+    if args.prompt:
+        p = normalize("NFC", args.prompt)
+        for name in args.tok:
+            model, run_cfg, _ = load_trained(args.runs_root / name)
+            tok = Tok.load(name, data_dir=args.data_dir)
+            mx.random.seed(args.seed)
+            for _ in range(args.samples):
+                ctx = run_cfg["model"]["ctx_len"]
+                text = sample(model, tok, p, args.n_chars, args.temp, args.top_k, ctx)
+                print(f"[{name}] {p}{text}\n", flush=True)
+        return None
     prompts = [normalize("NFC", p) for p in PROMPTS]
 
     out = {"settings": {k: v for k, v in vars(args).items() if not isinstance(v, Path)}}
