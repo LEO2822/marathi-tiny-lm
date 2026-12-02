@@ -1,4 +1,4 @@
-{"model": {"vocab_size": 16384, "d_model": 512, "n_layer": 8, "n_head": 8, "ctx_len": 512}, "train": {"tok": "akshara_v2", "tokens": 300000000.0, "d_model": 512, "n_layer": 8, "n_head": 8, "ctx_len": 512, "batch": 32, "lr": 0.001, "warmup": 500, "weight_decay": 0.1, "grad_clip": 1.0, "dtype": "bfloat16", "seed": 1234, "eval_every": 500, "eval_tokens": 1048576, "ckpt_every": 1000, "data_dir": "/Users/a2954/Code/personal/marathi-tiny-lm/data/tokens/akshara_v2", "run_dir": "/Users/a2954/Code/personal/marathi-tiny-lm/runs/akshara_v2"}, "steps": 18310, "params": {"total": 34087424, "embedding": 8388608, "non_embedding": 25698816}}
+{"model": {"vocab_size": 16384, "d_model": 512, "n_layer": 8, "n_head": 8, "ctx_len": 512}, "train": {"tok": "akshara_v2", "tokens": 300000000.0, "d_model": 512, "n_layer": 8, "n_head": 8, "ctx_len": 512, "batch": 32, "lr": 0.001, "warmup": 500, "weight_decay": 0.1, "grad_clip": 1.0, "dtype": "bfloat16", "seed": 1234, "eval_every": 500, "eval_tokens": 1048576, "ckpt_every": 1000, "data_dir": "data/tokens/akshara_v2", "run_dir": "runs/akshara_v2"}, "steps": 18310, "params": {"total": 34087424, "embedding": 8388608, "non_embedding": 25698816}}
 step 100/18310 loss 8.2978 gnorm 0.585 19,249 tok/s
 step 200/18310 loss 7.0705 gnorm 0.882 18,118 tok/s
 step 300/18310 loss 6.4499 gnorm 0.750 17,702 tok/s
@@ -220,7 +220,7 @@ step 18200/18310 loss 3.6663 gnorm 0.559 30,366 tok/s
 step 18300/18310 loss 3.8673 gnorm 0.564 30,346 tok/s
 step 18310/18310 loss 3.7658 gnorm 0.555 28,629 tok/s
 {"step": 18310, "tokens_seen": 299991040, "chars_seen": 1298583732, "train_loss": 3.752095447048064, "val_loss": 3.804274289188041, "val_bpc_est": 1.2707973718859165, "lr": 9.999999747378752e-05, "grad_norm": 0.5548416376113892, "tok_per_s": 28629.397063723016, "time": 1796171862.6667562}
-done: saved step 18310/18310 to /Users/a2954/Code/personal/marathi-tiny-lm/runs/akshara_v2/ckpt.safetensors
+done: saved step 18310/18310 to runs/akshara_v2/ckpt.safetensors
 akshara_v2: lossless on 3679 docs, 1,772,442 tokens; scoring...
 {
  "tokenizer": "akshara_v2",

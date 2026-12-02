@@ -23,8 +23,8 @@
   "eval_every": 500,
   "eval_tokens": 1048576,
   "ckpt_every": 1000,
-  "data_dir": "/Users/a2954/Code/personal/marathi-tiny-lm/data/tokens/akshara_v2",
-  "run_dir": "/Users/a2954/Code/personal/marathi-tiny-lm/runs/akshara_v2"
+  "data_dir": "data/tokens/akshara_v2",
+  "run_dir": "runs/akshara_v2"
  },
  "steps": 18310,
  "params": {

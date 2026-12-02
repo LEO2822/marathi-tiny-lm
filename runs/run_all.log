@@ -1,4 +1,4 @@
-{"model": {"vocab_size": 16384, "d_model": 512, "n_layer": 8, "n_head": 8, "ctx_len": 512}, "train": {"tok": "bpe", "tokens": 300000000.0, "d_model": 512, "n_layer": 8, "n_head": 8, "ctx_len": 512, "batch": 32, "lr": 0.001, "warmup": 500, "weight_decay": 0.1, "grad_clip": 1.0, "dtype": "bfloat16", "seed": 1234, "eval_every": 500, "eval_tokens": 1048576, "ckpt_every": 1000, "data_dir": "/Users/a2954/Code/personal/marathi-tiny-lm/data/tokens/bpe", "run_dir": "/Users/a2954/Code/personal/marathi-tiny-lm/runs/bpe"}, "steps": 18310, "params": {"total": 34087424, "embedding": 8388608, "non_embedding": 25698816}}
+{"model": {"vocab_size": 16384, "d_model": 512, "n_layer": 8, "n_head": 8, "ctx_len": 512}, "train": {"tok": "bpe", "tokens": 300000000.0, "d_model": 512, "n_layer": 8, "n_head": 8, "ctx_len": 512, "batch": 32, "lr": 0.001, "warmup": 500, "weight_decay": 0.1, "grad_clip": 1.0, "dtype": "bfloat16", "seed": 1234, "eval_every": 500, "eval_tokens": 1048576, "ckpt_every": 1000, "data_dir": "data/tokens/bpe", "run_dir": "runs/bpe"}, "steps": 18310, "params": {"total": 34087424, "embedding": 8388608, "non_embedding": 25698816}}
 step 100/18310 loss 8.3294 gnorm 0.576 37,666 tok/s
 step 200/18310 loss 7.1760 gnorm 0.884 37,080 tok/s
 step 300/18310 loss 6.5876 gnorm 0.846 34,745 tok/s
@@ -220,8 +220,8 @@ step 18200/18310 loss 3.7057 gnorm 0.541 29,393 tok/s
 step 18300/18310 loss 3.8070 gnorm 0.548 29,555 tok/s
 step 18310/18310 loss 3.8180 gnorm 0.556 28,588 tok/s
 {"step": 18310, "tokens_seen": 299991040, "chars_seen": 1309585880, "train_loss": 3.799778993668095, "val_loss": 3.8553704173625016, "val_bpc_est": 1.2759456625125862, "lr": 9.999999747378752e-05, "grad_norm": 0.5562313199043274, "tok_per_s": 28587.734660204813, "time": 1796148028.05215}
-done: saved step 18310/18310 to /Users/a2954/Code/personal/marathi-tiny-lm/runs/bpe/ckpt.safetensors
-{"model": {"vocab_size": 16384, "d_model": 512, "n_layer": 8, "n_head": 8, "ctx_len": 512}, "train": {"tok": "akshara", "tokens": 300000000.0, "d_model": 512, "n_layer": 8, "n_head": 8, "ctx_len": 512, "batch": 32, "lr": 0.001, "warmup": 500, "weight_decay": 0.1, "grad_clip": 1.0, "dtype": "bfloat16", "seed": 1234, "eval_every": 500, "eval_tokens": 1048576, "ckpt_every": 1000, "data_dir": "/Users/a2954/Code/personal/marathi-tiny-lm/data/tokens/akshara", "run_dir": "/Users/a2954/Code/personal/marathi-tiny-lm/runs/akshara"}, "steps": 18310, "params": {"total": 34087424, "embedding": 8388608, "non_embedding": 25698816}}
+done: saved step 18310/18310 to runs/bpe/ckpt.safetensors
+{"model": {"vocab_size": 16384, "d_model": 512, "n_layer": 8, "n_head": 8, "ctx_len": 512}, "train": {"tok": "akshara", "tokens": 300000000.0, "d_model": 512, "n_layer": 8, "n_head": 8, "ctx_len": 512, "batch": 32, "lr": 0.001, "warmup": 500, "weight_decay": 0.1, "grad_clip": 1.0, "dtype": "bfloat16", "seed": 1234, "eval_every": 500, "eval_tokens": 1048576, "ckpt_every": 1000, "data_dir": "data/tokens/akshara", "run_dir": "runs/akshara"}, "steps": 18310, "params": {"total": 34087424, "embedding": 8388608, "non_embedding": 25698816}}
 step 100/18310 loss 8.2397 gnorm 0.570 28,833 tok/s
 step 200/18310 loss 6.9938 gnorm 0.815 29,821 tok/s
 step 300/18310 loss 6.3744 gnorm 0.837 28,585 tok/s
@@ -443,7 +443,7 @@ step 18200/18310 loss 3.6631 gnorm 0.550 23,200 tok/s
 step 18300/18310 loss 3.7267 gnorm 0.552 20,570 tok/s
 step 18310/18310 loss 3.7561 gnorm 0.548 19,349 tok/s
 {"step": 18310, "tokens_seen": 299991040, "chars_seen": 1274254803, "train_loss": 3.6956484494670745, "val_loss": 3.748764313346598, "val_bpc_est": 1.2759121195665557, "lr": 9.999999747378752e-05, "grad_norm": 0.5482645630836487, "tok_per_s": 19348.677977432828, "time": 1796160111.310494}
-done: saved step 18310/18310 to /Users/a2954/Code/personal/marathi-tiny-lm/runs/akshara/ckpt.safetensors
+done: saved step 18310/18310 to runs/akshara/ckpt.safetensors
 bpe: lossless on 3679 docs, 1,757,548 tokens; scoring...
 {
  "tokenizer": "bpe",

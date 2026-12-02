@@ -11,6 +11,27 @@ The models are identical except for the tokenizer:
 
 The question: does keeping aksharas whole help a small Marathi language model?
 
+Trained weights: [huggingface.co/theemky/marathi-tiny-lm](https://huggingface.co/theemky/marathi-tiny-lm).
+
+## The idea in one example
+
+A standard BPE tokenizer can end a token in the middle of an akshara. The next token then starts
+with a vowel sign that means nothing on its own:
+
+```
+A, standard BPE:  महाराष्ट्र | ातील |  क्षेत्रात |  शास्त्रज्ञ | ांनी |  संशोधन |  केले
+C, akshara BPE:   महाराष्ट्रा | तील |  क्षेत्रात |  शास्त्रज्ञां | नी |  संशोधन |  केले
+```
+
+A cuts `ष्ट्रा` into `ष्ट्र` + `ा` and `ज्ञां` into `ज्ञ` + `ां`. C keeps both whole. Both use 7 tokens.
+
+Model C continuing the prompt `महाराष्ट्र हे भारतातील` (temperature 0.8):
+
+> महाराष्ट्र हे भारतातील सर्वात पहिले कुटुंब आहे. या काळात अनेक व्यक्ती या क्षेत्रावर आपले वर्चस्व
+> निर्माण करतात. भारतात जन्मलेल्या किंवा जन्मलेल्या व्यक्तींचे प्रमाण जास्त आहे.
+
+The Marathi is fluent and well formed. The facts are made up: this is a 34 M-parameter model.
+
 ## Results
 
 Short answer: yes, a little, in one training run per model. C predicts text 0.4% better than A and cuts about 8 times fewer
@@ -171,6 +192,19 @@ Continue your own text with a trained model:
 uv run scripts/07_sample.py --prompt "महाराष्ट्रातील शेतकरी" --n-chars 300 --tok akshara_v2
 ```
 
+## Try the trained models without training
+
+Needs a Mac with Apple Silicon (MLX).
+
+```bash
+git clone https://github.com/LEO2822/marathi-tiny-lm && cd marathi-tiny-lm
+uv sync
+uv run hf download theemky/marathi-tiny-lm --include "runs/*" "data/*" --local-dir .
+uv run scripts/07_sample.py --prompt "महाराष्ट्रातील शेतकरी" --n-chars 300 --tok akshara_v2 --samples 1
+```
+
+`--tok` takes `bpe`, `akshara` or `akshara_v2`. `scripts/11_export.py` builds the uploaded folder.
+
 MLX needs direct access to the Metal GPU. Everything downloaded or produced stays under `data/`,
 `runs/` and `results/` inside this folder.
 
@@ -190,3 +224,11 @@ MLX needs direct access to the Metal GPU. Everything downloaded or produced stay
 - The models write fluent news-style Marathi but repeat themselves and invent facts. They prove the
   point; they are not useful assistants.
 - Other apps shared the GPU during training, so the training times are not clean speed numbers.
+
+## License
+
+- Code: MIT, see [LICENSE](LICENSE).
+- Model weights: CC-BY-SA-4.0, because part of the training text is Wikipedia (CC-BY-SA-4.0).
+- Training data: [ai4bharat/sangraha](https://huggingface.co/datasets/ai4bharat/sangraha) (CC-BY-4.0)
+  and [wikimedia/wikipedia](https://huggingface.co/datasets/wikimedia/wikipedia) (CC-BY-SA-4.0).
+  The data itself is not in this repo.
