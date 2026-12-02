@@ -6,3 +6,4 @@ data/
 runs/**/*.safetensors
 runs/**/*.npz
 results/token_bits_*.npz
+results/malformed_scaled_samples.json
