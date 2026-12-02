@@ -47,7 +47,7 @@ Silicon. They do not load with `transformers`.
 ```bash
 git clone https://github.com/LEO2822/marathi-tiny-lm && cd marathi-tiny-lm
 uv sync
-uv run hf download theemky/marathi-tiny-lm --include "runs/*" "data/*" --local-dir .
+uv run hf download theemky/marathi-tiny-lm --include "runs/*" --include "data/*" --local-dir .
 uv run scripts/07_sample.py --prompt "महाराष्ट्रातील शेतकरी" --n-chars 300 --tok akshara_v2 --samples 1
 ```
 
