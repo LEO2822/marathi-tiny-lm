@@ -5,7 +5,7 @@ The models are identical except for the tokenizer:
 
 - A, `bpe`: standard BPE. The smallest unit is one Unicode codepoint.
 - B, `akshara`: akshara-aware BPE. The smallest unit is one akshara (written syllable), so a token
-  boundary never falls inside a common akshara such as क्ष, ज्ञ or ष्ट्र. 3,000 aksharas are kept whole.
+  boundary does not fall inside a common akshara such as क्ष, ज्ञ or ष्ट्र. 3,000 aksharas are kept whole.
 - C, `akshara_v2`: the same idea with a smaller list of 1,000 aksharas, Devanagari only. It was added
   after the first A vs B run to test whether a smaller list costs fewer tokens.
 
@@ -13,7 +13,7 @@ The question: does keeping aksharas whole help a small Marathi language model?
 
 ## Results
 
-Short answer: yes, a little. C predicts text 0.4% better than A and cuts about 8 times fewer
+Short answer: yes, a little, in one training run per model. C predicts text 0.4% better than A and cuts about 8 times fewer
 aksharas. B cuts almost no aksharas, but its prediction gain is only 0.1%.
 
 | metric | A: standard BPE | B: akshara BPE | C: akshara BPE v2 |
@@ -39,14 +39,17 @@ What the numbers say:
    size.
 2. C beats A by 0.0049 BPC on the decontaminated test set. The 95% interval (bootstrap over test
    documents) is [-0.0057, -0.0042], so the gain is not test-set noise. C was ahead at every
-   validation point from step 2,000 on.
+   validation point from step 2,000 on. Training luck is not covered: each model was trained once.
 3. The gain sits where BPE cuts aksharas. On words where A cuts an akshara, C is 1.4% better and B
-   is 2.3% better. On rare and unseen words, C is 0.8% better and B is 1.6% better.
+   is 2.3% better. On words never seen in a 100 M-character slice of the training text, C is 0.8%
+   better and B is 1.6% better.
 4. B pays for this elsewhere. Its 3,000-entry list takes vocabulary slots from whole words, it needs
    2.8% more tokens per character, and it is worse on very rare aksharas (+6.7%) and on whitespace
-   and end-of-document tokens. The smaller list in C keeps most of the gain and loses less.
+   and end-of-document tokens (+56% bits there, C +15%). On the words themselves B and C are about
+   equal (both 0.5% better than A), so most of C's lead over B comes from whitespace and
+   end-of-document tokens, not from better words.
 5. At normal sampling settings (temperature 0.8, top-k 50), all three models write malformed
-   aksharas at a rate below human text. At temperature 1.0 with no top-k, A writes 7.0 per 10k, more
+   aksharas at a rate below human text, and no model differs from A (every interval includes zero). At temperature 1.0 with no top-k, A writes 7.0 per 10k, more
    than human text, while B (2.7) and C (4.5) stay closer to it.
 
 Full tables: [results/summary.md](results/summary.md) (per-word buckets with confidence intervals and
@@ -160,6 +163,12 @@ uv run scripts/04_encode.py --name akshara_v2
 scripts/run_all.sh                                  # trains A and B, evaluates, decontaminates, samples
 scripts/run_v2.sh                                   # trains C, then buckets, sampling, results/summary.md
 uv run pytest
+```
+
+Continue your own text with a trained model:
+
+```bash
+uv run scripts/07_sample.py --prompt "महाराष्ट्रातील शेतकरी" --n-chars 300 --tok akshara_v2
 ```
 
 MLX needs direct access to the Metal GPU. Everything downloaded or produced stays under `data/`,
